@@ -13,91 +13,17 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 import { useApiCollection, useDashboardStats } from "../hooks/useApiData";
-import { login as apiLogin } from "../services/api";
+import { 
+  login as apiLogin, logout, 
+  createService, updateService, deleteService,
+  createBooking, updateBooking, cancelBooking,
+  createEmployee, updateEmployee, deleteEmployee,
+  createCustomer, updateCustomer, deleteCustomer,
+  createVehicleCategory, updateVehicleCategory, deleteVehicleCategory,
+  patchItem
+} from "../services/api";
 
-// ─── Mock Data ─────────────────────────────────────────────────────────────
-
-const revenueData = [
-  { month: "Jan", revenue: 4200 }, { month: "Feb", revenue: 5800 },
-  { month: "Mar", revenue: 4900 }, { month: "Apr", revenue: 7200 },
-  { month: "May", revenue: 8100 }, { month: "Jun", revenue: 6700 },
-  { month: "Jul", revenue: 9400 }, { month: "Aug", revenue: 10200 },
-  { month: "Sep", revenue: 8900 }, { month: "Oct", revenue: 11400 },
-  { month: "Nov", revenue: 9800 }, { month: "Dec", revenue: 12600 },
-];
-
-const bookingStatusData = [
-  { name: "Completed", value: 342, color: "#22C55E" },
-  { name: "In Progress", value: 48, color: "#D4AF37" },
-  { name: "Pending", value: 73, color: "#F59E0B" },
-  { name: "Cancelled", value: 25, color: "#EF4444" },
-];
-
-const weeklyData = [
-  { day: "Mon", bookings: 24 }, { day: "Tue", bookings: 31 },
-  { day: "Wed", bookings: 19 }, { day: "Thu", bookings: 38 },
-  { day: "Fri", bookings: 42 }, { day: "Sat", bookings: 56 },
-  { day: "Sun", bookings: 28 },
-];
-
-const allBookings = [
-  { id: "BK-2401", customer: "Ahmed Al-Rashidi", service: "Premium Wash", vehicle: "SUV", date: "Today, 09:00 AM", status: "Confirmed", amount: "15.000" },
-  { id: "BK-2400", customer: "Fatima Al-Balushi", service: "Full Detailing", vehicle: "Sedan", date: "Today, 10:30 AM", status: "In Progress", amount: "25.000" },
-  { id: "BK-2399", customer: "Khalid Al-Mawali", service: "Exterior Wash", vehicle: "Pickup", date: "Today, 11:00 AM", status: "Pending", amount: "5.000" },
-  { id: "BK-2398", customer: "Mona Al-Habsi", service: "Interior Cleaning", vehicle: "Luxury", date: "Today, 02:00 PM", status: "Assigned", amount: "8.000" },
-  { id: "BK-2397", customer: "Salim Al-Saadi", service: "Engine Cleaning", vehicle: "SUV", date: "Yesterday", status: "Completed", amount: "12.000" },
-  { id: "BK-2396", customer: "Hessa Al-Mamari", service: "Premium Wash", vehicle: "Sedan", date: "Yesterday", status: "Completed", amount: "15.000" },
-  { id: "BK-2395", customer: "Omar Al-Kindi", service: "Full Detailing", vehicle: "SUV", date: "Yesterday", status: "Cancelled", amount: "25.000" },
-  { id: "BK-2394", customer: "Laila Al-Lawati", service: "Exterior Wash", vehicle: "Pickup", date: "Jun 22", status: "Completed", amount: "5.000" },
-  { id: "BK-2393", customer: "Tariq Al-Busaidi", service: "Premium Wash", vehicle: "Luxury", date: "Jun 22", status: "Completed", amount: "15.000" },
-  { id: "BK-2392", customer: "Noura Al-Ghafri", service: "Interior Cleaning", vehicle: "Sedan", date: "Jun 21", status: "Cancelled", amount: "8.000" },
-];
-
-const allEmployees = [
-  { id: 1, name: "Mohammed Al-Amri", role: "Senior Technician", phone: "+968 9123 4567", jobs: 4, status: "Busy", rating: 4.9, photo: "1507003211169-0a1dd7228f2d" },
-  { id: 2, name: "Ali Al-Harthi", role: "Detailing Specialist", phone: "+968 9234 5678", jobs: 2, status: "Available", rating: 4.7, photo: "1472099645785-5658abf4ff4e" },
-  { id: 3, name: "Hassan Al-Farsi", role: "Junior Technician", phone: "+968 9345 6789", jobs: 0, status: "Available", rating: 4.5, photo: "1500648767791-00dcc994a43e" },
-  { id: 4, name: "Saud Al-Zadjali", role: "Senior Technician", phone: "+968 9456 7890", jobs: 3, status: "Busy", rating: 4.8, photo: "1519085360753-af0119f7cbe7" },
-  { id: 5, name: "Rashid Al-Wahaibi", role: "Operations Lead", phone: "+968 9567 8901", jobs: 1, status: "Available", rating: 5.0, photo: "1506794778202-cad84cf45f1d" },
-  { id: 6, name: "Faisal Al-Nabhani", role: "Junior Technician", phone: "+968 9678 9012", jobs: 0, status: "Inactive", rating: 4.2, photo: "1463453091185-61582044d556" },
-];
-
-const allServices = [
-  { id: 1, name: "Exterior Wash", desc: "Full exterior foam wash, rinse & hand dry", duration: "30 min", price: "5.000", category: "Basic", active: true, bookings: 142 },
-  { id: 2, name: "Interior Cleaning", desc: "Vacuum, wipe-down, windows & floor mats", duration: "45 min", price: "8.000", category: "Standard", active: true, bookings: 98 },
-  { id: 3, name: "Full Detailing", desc: "Complete interior & exterior detail with clay bar", duration: "3 hrs", price: "25.000", category: "Premium", active: true, bookings: 74 },
-  { id: 4, name: "Premium Wash", desc: "Foam wash + hand wax + interior refresh", duration: "90 min", price: "15.000", category: "Premium", active: true, bookings: 118 },
-  { id: 5, name: "Engine Cleaning", desc: "Safe engine bay degreasing & rinse", duration: "60 min", price: "12.000", category: "Specialty", active: true, bookings: 56 },
-];
-
-const allPayments = [
-  { id: "PAY-0921", booking: "BK-2401", customer: "Ahmed Al-Rashidi", amount: "15.000", method: "Bank Transfer", date: "Today, 09:15 AM", status: "Pending Verification" },
-  { id: "PAY-0920", booking: "BK-2398", customer: "Mona Al-Habsi", amount: "8.000", method: "QR Code", date: "Today, 08:30 AM", status: "Paid" },
-  { id: "PAY-0919", booking: "BK-2397", customer: "Salim Al-Saadi", amount: "12.000", method: "Bank Transfer", date: "Yesterday, 04:20 PM", status: "Paid" },
-  { id: "PAY-0918", booking: "BK-2396", customer: "Hessa Al-Mamari", amount: "15.000", method: "QR Code", date: "Yesterday, 01:15 PM", status: "Paid" },
-  { id: "PAY-0917", booking: "BK-2395", customer: "Omar Al-Kindi", amount: "25.000", method: "Bank Transfer", date: "Yesterday, 10:00 AM", status: "Failed" },
-  { id: "PAY-0916", booking: "BK-2394", customer: "Laila Al-Lawati", amount: "5.000", method: "QR Code", date: "Jun 22, 02:30 PM", status: "Paid" },
-];
-
-const allCustomers = [
-  { id: 1, name: "Ahmed Al-Rashidi", phone: "+968 9111 2222", city: "Muscat", bookings: 12, spending: "168.000", fav: "Premium Wash", since: "Mar 2024", photo: "1507003211169-0a1dd7228f2d" },
-  { id: 2, name: "Fatima Al-Balushi", phone: "+968 9222 3333", city: "Seeb", bookings: 8, spending: "145.000", fav: "Full Detailing", since: "Apr 2024", photo: "1494790108377-be9c29b29330" },
-  { id: 3, name: "Khalid Al-Mawali", phone: "+968 9333 4444", city: "Bausher", bookings: 6, spending: "72.000", fav: "Exterior Wash", since: "May 2024", photo: "1500648767791-00dcc994a43e" },
-  { id: 4, name: "Mona Al-Habsi", phone: "+968 9444 5555", city: "Qurum", bookings: 15, spending: "287.000", fav: "Full Detailing", since: "Jan 2024", photo: "1438761681033-6461ffad8d80" },
-  { id: 5, name: "Salim Al-Saadi", phone: "+968 9555 6666", city: "Khuwair", bookings: 9, spending: "118.000", fav: "Engine Cleaning", since: "Feb 2024", photo: "1519085360753-af0119f7cbe7" },
-  { id: 6, name: "Hessa Al-Mamari", phone: "+968 9666 7777", city: "Al Hail", bookings: 11, spending: "198.000", fav: "Premium Wash", since: "Jan 2024", photo: "1544005313-94ddf0286df2" },
-];
-
-const allNotifications = [
-  { id: 1, type: "booking", title: "New Booking Received", desc: "Ahmed Al-Rashidi booked Premium Wash for Today 09:00 AM", time: "2 min ago", unread: true },
-  { id: 2, type: "payment", title: "Payment Received", desc: "Mona Al-Habsi paid 8.000 OMR via QR Code", time: "15 min ago", unread: true },
-  { id: 3, type: "whatsapp", title: "New WhatsApp Inquiry", desc: "Fatima Al-Balushi is asking about Full Detailing availability", time: "32 min ago", unread: true },
-  { id: 4, type: "alert", title: "Slot Almost Full", desc: "Saturday 10:00 AM slot has only 1 spot remaining", time: "1 hr ago", unread: false },
-  { id: 5, type: "booking", title: "Booking Cancelled", desc: "Omar Al-Kindi cancelled booking BK-2395", time: "2 hr ago", unread: false },
-  { id: 6, type: "employee", title: "Employee Checked In", desc: "Mohammed Al-Amri has started his shift", time: "3 hr ago", unread: false },
-  { id: 7, type: "payment", title: "Payment Failed", desc: "Omar Al-Kindi payment of 25.000 OMR failed verification", time: "4 hr ago", unread: false },
-  { id: 8, type: "booking", title: "Booking Completed", desc: "Salim Al-Saadi booking BK-2397 marked complete", time: "5 hr ago", unread: false },
-];
+// ─── Configuration Data ────────────────────────────────────────────────────
 
 const navItems = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -378,10 +304,11 @@ function LoginScreen({ onLogin }: { onLogin: () => void }) {
 
 // ─── Sidebar ───────────────────────────────────────────────────────────────
 
-function Sidebar({ activePage, setActivePage, collapsed, setCollapsed, mobileOpen, setMobileOpen }: {
+function Sidebar({ activePage, setActivePage, collapsed, setCollapsed, mobileOpen, setMobileOpen, onLogout }: {
   activePage: string; setActivePage: (p: string) => void;
   collapsed: boolean; setCollapsed: (v: boolean) => void;
   mobileOpen: boolean; setMobileOpen: (v: boolean) => void;
+  onLogout: () => void;
 }) {
   return (
     <>
@@ -433,7 +360,7 @@ function Sidebar({ activePage, setActivePage, collapsed, setCollapsed, mobileOpe
                 <p className="text-white text-xs font-semibold truncate">Tariq Al-Busaidi</p>
                 <p className="text-slate-600 text-[10px] truncate">Super Admin</p>
               </div>
-              <LogOut className="w-3.5 h-3.5 text-slate-600 hover:text-red-400 cursor-pointer transition flex-shrink-0" />
+              <button onClick={onLogout} className="p-0.5 text-slate-600 hover:text-red-400 cursor-pointer transition flex-shrink-0"><LogOut className="w-3.5 h-3.5" /></button>
             </div>
           )}
           <button
@@ -510,11 +437,11 @@ function DashboardPage({ setActivePage }: { setActivePage: (p: string) => void }
   const { data: stats } = useDashboardStats(enabled);
   const { data: bookingResponse } = useApiCollection("/bookings", enabled, { per_page: 6 });
   const { data: serviceResponse } = useApiCollection("/services", enabled, { per_page: 5 });
-  const dashboardBookings = bookingResponse?.data?.length ? apiBookings(bookingResponse.data) : allBookings;
-  const dashboardServices = serviceResponse?.data?.length ? apiServices(serviceResponse.data) : allServices;
+  const dashboardBookings = bookingResponse?.data?.length ? apiBookings(bookingResponse.data) : [];
+  const dashboardServices = serviceResponse?.data?.length ? apiServices(serviceResponse.data) : [];
   const statusChart = stats?.booking_status_chart?.length
     ? stats.booking_status_chart.map((item: any, index: number) => ({ ...item, color: ["#F59E0B", "#3B82F6", "#A855F7", "#D4AF37", "#22C55E", "#EF4444"][index] }))
-    : bookingStatusData;
+    : [];
 
   return (
     <div className="space-y-5">
@@ -537,7 +464,7 @@ function DashboardPage({ setActivePage }: { setActivePage: (p: string) => void }
             </select>
           </div>
           <ResponsiveContainer width="100%" height={200}>
-            <LineChart data={revenueData}>
+            <LineChart data={[]}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
               <XAxis dataKey="month" tick={{ fill: "#475569", fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "#475569", fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => `${(v / 1000).toFixed(0)}k`} />
@@ -579,7 +506,7 @@ function DashboardPage({ setActivePage }: { setActivePage: (p: string) => void }
           <h3 className="text-white font-semibold text-sm mb-1">Weekly Bookings</h3>
           <p className="text-slate-500 text-xs mb-5">Current week overview</p>
           <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={weeklyData} barSize={28}>
+            <BarChart data={[]} barSize={28}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
               <XAxis dataKey="day" tick={{ fill: "#475569", fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "#475569", fontSize: 10 }} axisLine={false} tickLine={false} />
@@ -654,10 +581,73 @@ function DashboardPage({ setActivePage }: { setActivePage: (p: string) => void }
 
 function BookingsPage() {
   const [filter, setFilter] = useState("All");
-  const { data: bookingResponse } = useApiCollection("/bookings", apiEnabled(), { per_page: 25 });
-  const bookings = bookingResponse?.data?.length ? apiBookings(bookingResponse.data) : allBookings;
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [showModal, setShowModal] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({ customer_id: "", service_id: "", scheduled_date: "", scheduled_time: "" });
+  const [cancelConfirm, setCancelConfirm] = useState<number | null>(null);
+  
+  const { data: bookingResponse, refetch } = useApiCollection("/bookings", apiEnabled(), { per_page: 25 });
+  const bookings = bookingResponse?.data?.length ? apiBookings(bookingResponse.data) : [];
   const statuses = ["All", "Pending", "Confirmed", "Assigned", "In Progress", "Completed", "Cancelled"];
   const filtered = filter === "All" ? bookings : bookings.filter(b => b.status === filter);
+
+  const handleAddClick = () => {
+    setEditingId(null);
+    setFormData({ customer_id: "", service_id: "", scheduled_date: "", scheduled_time: "" });
+    setShowModal(true);
+  };
+
+  const handleEditClick = (booking: any) => {
+    setEditingId(booking.id);
+    setFormData({
+      customer_id: booking.customer_id || "",
+      service_id: booking.service_id || "",
+      scheduled_date: booking.date || "",
+      scheduled_time: booking.time || "",
+    });
+    setShowModal(true);
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const payload = {
+        customer_id: formData.customer_id,
+        service_id: formData.service_id,
+        scheduled_date: formData.scheduled_date,
+        scheduled_time: formData.scheduled_time,
+      };
+
+      if (editingId) {
+        await updateBooking(editingId, payload);
+      } else {
+        await createBooking(payload);
+      }
+
+      setShowModal(false);
+      refetch();
+    } catch (error) {
+      console.error("Error saving booking:", error);
+      alert("Error saving booking. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCancelBooking = async (id: number) => {
+    setLoading(true);
+    try {
+      await cancelBooking(id);
+      setCancelConfirm(null);
+      refetch();
+    } catch (error) {
+      console.error("Error cancelling booking:", error);
+      alert("Error cancelling booking. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div>
@@ -665,7 +655,7 @@ function BookingsPage() {
         title="Booking Management"
         subtitle={`${bookings.length} total bookings`}
         action={
-          <button className="flex items-center gap-2 bg-[#D4AF37] hover:bg-[#C49B2A] text-[#0F172A] text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-[0_4px_16px_rgba(212,175,55,0.25)]">
+          <button onClick={handleAddClick} className="flex items-center gap-2 bg-[#D4AF37] hover:bg-[#C49B2A] text-[#0F172A] text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-[0_4px_16px_rgba(212,175,55,0.25)]">
             <Plus className="w-4 h-4" /> New Booking
           </button>
         }
@@ -705,9 +695,10 @@ function BookingsPage() {
                   <td className="px-5 py-3.5"><Badge status={b.status} /></td>
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-1.5">
-                      <button className="p-1.5 rounded-lg text-slate-500 hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 transition"><Eye className="w-3.5 h-3.5" /></button>
-                      <button className="p-1.5 rounded-lg text-slate-500 hover:text-blue-400 hover:bg-blue-400/10 transition"><Edit3 className="w-3.5 h-3.5" /></button>
-                      <button className="p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-white/10 transition"><MoreHorizontal className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => handleEditClick(b)} className="p-1.5 rounded-lg text-slate-500 hover:text-blue-400 hover:bg-blue-400/10 transition"><Edit3 className="w-3.5 h-3.5" /></button>
+                      {b.status !== "Cancelled" && b.status !== "Completed" && (
+                        <button onClick={() => setCancelConfirm(b.id)} className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition"><MoreHorizontal className="w-3.5 h-3.5" /></button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -721,6 +712,49 @@ function BookingsPage() {
           )}
         </div>
       </Card>
+
+      {showModal && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md p-6">
+            <h2 className="text-white font-bold text-lg mb-4">{editingId ? "Edit Booking" : "Create New Booking"}</h2>
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Customer ID</label>
+                <input type="number" value={formData.customer_id} onChange={(e) => setFormData({ ...formData, customer_id: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="1" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Service ID</label>
+                <input type="number" value={formData.service_id} onChange={(e) => setFormData({ ...formData, service_id: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="1" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Date</label>
+                <input type="date" value={formData.scheduled_date} onChange={(e) => setFormData({ ...formData, scheduled_date: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Time</label>
+                <input type="time" value={formData.scheduled_time} onChange={(e) => setFormData({ ...formData, scheduled_time: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" />
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 rounded-lg border border-slate-600 text-slate-300 text-sm font-medium hover:bg-white/5 transition">Cancel</button>
+              <button onClick={handleSave} disabled={loading} className="flex-1 px-4 py-2 rounded-lg bg-[#D4AF37] text-[#0F172A] text-sm font-bold hover:bg-[#C49B2A] transition disabled:opacity-50">{loading ? "Saving..." : "Save"}</button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {cancelConfirm && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-sm p-6">
+            <h2 className="text-white font-bold text-lg mb-2">Cancel Booking?</h2>
+            <p className="text-slate-400 text-sm mb-6">This action cannot be undone.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setCancelConfirm(null)} className="flex-1 px-4 py-2 rounded-lg border border-slate-600 text-slate-300 text-sm font-medium hover:bg-white/5 transition">Keep</button>
+              <button onClick={() => handleCancelBooking(cancelConfirm)} disabled={loading} className="flex-1 px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition disabled:opacity-50">{loading ? "Cancelling..." : "Cancel Booking"}</button>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
@@ -728,8 +762,15 @@ function BookingsPage() {
 // ─── Services Page ─────────────────────────────────────────────────────────
 
 function ServicesPage() {
-  const { data: serviceResponse } = useApiCollection("/services", apiEnabled(), { per_page: 50 });
-  const services = serviceResponse?.data?.length ? apiServices(serviceResponse.data) : allServices;
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [showModal, setShowModal] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({ name: "", description: "", price: "", duration: "" });
+  const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+  
+  const { data: serviceResponse, refetch } = useApiCollection("/services", apiEnabled(), { per_page: 50 });
+  const services = serviceResponse?.data?.length ? apiServices(serviceResponse.data) : [];
+  
   const categoryColors: Record<string, string> = {
     Basic: "bg-slate-500/15 text-slate-400",
     Standard: "bg-blue-500/15 text-blue-400",
@@ -737,11 +778,70 @@ function ServicesPage() {
     Specialty: "bg-purple-500/15 text-purple-400",
     Service: "bg-[#D4AF37]/15 text-[#D4AF37]",
   };
+
+  const handleAddClick = () => {
+    setEditingId(null);
+    setFormData({ name: "", description: "", price: "", duration: "" });
+    setShowModal(true);
+  };
+
+  const handleEditClick = (service: any) => {
+    setEditingId(service.id);
+    setFormData({
+      name: service.name,
+      description: service.desc,
+      price: service.price,
+      duration: service.duration,
+    });
+    setShowModal(true);
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const payload = {
+        name: formData.name,
+        description: formData.description,
+        price: formData.price,
+        duration_minutes: parseInt(formData.duration) || 0,
+        is_active: true,
+      };
+
+      if (editingId) {
+        await updateService(editingId, payload);
+      } else {
+        await createService(payload);
+      }
+
+      setShowModal(false);
+      refetch();
+    } catch (error) {
+      console.error("Error saving service:", error);
+      alert("Error saving service. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    setLoading(true);
+    try {
+      await deleteService(id);
+      setDeleteConfirm(null);
+      refetch();
+    } catch (error) {
+      console.error("Error deleting service:", error);
+      alert("Error deleting service. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div>
       <PageHeader title="Service Management" subtitle="Manage offerings and pricing"
         action={
-          <button className="flex items-center gap-2 bg-[#D4AF37] hover:bg-[#C49B2A] text-[#0F172A] text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-[0_4px_16px_rgba(212,175,55,0.25)]">
+          <button onClick={handleAddClick} className="flex items-center gap-2 bg-[#D4AF37] hover:bg-[#C49B2A] text-[#0F172A] text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-[0_4px_16px_rgba(212,175,55,0.25)]">
             <Plus className="w-4 h-4" /> Add Service
           </button>
         }
@@ -752,12 +852,8 @@ function ServicesPage() {
             <div className="flex items-start justify-between mb-3">
               <span className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${categoryColors[s.category]}`}>{s.category}</span>
               <div className="flex items-center gap-2">
-                <button className="p-1.5 rounded-lg text-slate-500 hover:text-[#D4AF37] transition"><Edit3 className="w-3.5 h-3.5" /></button>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" defaultChecked={s.active} className="sr-only peer" />
-                  <div className="w-8 h-4 bg-slate-700 peer-checked:bg-[#22C55E] rounded-full transition-colors" />
-                  <div className="absolute left-0.5 top-0.5 w-3 h-3 bg-white rounded-full peer-checked:translate-x-4 transition-transform" />
-                </label>
+                <button onClick={() => handleEditClick(s)} className="p-1.5 rounded-lg text-slate-500 hover:text-[#D4AF37] transition"><Edit3 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => setDeleteConfirm(s.id)} className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 transition"><MoreHorizontal className="w-3.5 h-3.5" /></button>
               </div>
             </div>
             <h3 className="text-white font-semibold text-base mb-1">{s.name}</h3>
@@ -775,6 +871,51 @@ function ServicesPage() {
           </Card>
         ))}
       </div>
+
+      {showModal && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md p-6">
+            <h2 className="text-white font-bold text-lg mb-4">{editingId ? "Edit Service" : "Add New Service"}</h2>
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Service Name</label>
+                <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="e.g., Premium Wash" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Description</label>
+                <input type="text" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="Service description" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 mb-2">Price (OMR)</label>
+                  <input type="number" value={formData.price} onChange={(e) => setFormData({ ...formData, price: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="15.000" />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 mb-2">Duration (min)</label>
+                  <input type="number" value={formData.duration} onChange={(e) => setFormData({ ...formData, duration: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="90" />
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 rounded-lg border border-slate-600 text-slate-300 text-sm font-medium hover:bg-white/5 transition">Cancel</button>
+              <button onClick={handleSave} disabled={loading} className="flex-1 px-4 py-2 rounded-lg bg-[#D4AF37] text-[#0F172A] text-sm font-bold hover:bg-[#C49B2A] transition disabled:opacity-50">{loading ? "Saving..." : "Save"}</button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {deleteConfirm && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-sm p-6">
+            <h2 className="text-white font-bold text-lg mb-2">Delete Service?</h2>
+            <p className="text-slate-400 text-sm mb-6">This action cannot be undone.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setDeleteConfirm(null)} className="flex-1 px-4 py-2 rounded-lg border border-slate-600 text-slate-300 text-sm font-medium hover:bg-white/5 transition">Cancel</button>
+              <button onClick={() => handleDelete(deleteConfirm)} disabled={loading} className="flex-1 px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition disabled:opacity-50">{loading ? "Deleting..." : "Delete"}</button>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
@@ -782,13 +923,77 @@ function ServicesPage() {
 // ─── Employees Page ────────────────────────────────────────────────────────
 
 function EmployeesPage() {
-  const { data: employeeResponse } = useApiCollection("/employees", apiEnabled(), { per_page: 50 });
-  const employees = employeeResponse?.data?.length ? apiEmployees(employeeResponse.data) : allEmployees;
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [showModal, setShowModal] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({ name: "", email: "", phone: "", role: "" });
+  const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+
+  const { data: employeeResponse, refetch } = useApiCollection("/employees", apiEnabled(), { per_page: 50 });
+  const employees = employeeResponse?.data?.length ? apiEmployees(employeeResponse.data) : [];
+
+  const handleAddClick = () => {
+    setEditingId(null);
+    setFormData({ name: "", email: "", phone: "", role: "" });
+    setShowModal(true);
+  };
+
+  const handleEditClick = (emp: any) => {
+    setEditingId(emp.id);
+    setFormData({
+      name: emp.name,
+      email: emp.email || "",
+      phone: emp.phone || "",
+      role: emp.role || "",
+    });
+    setShowModal(true);
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const payload = {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        role: formData.role,
+      };
+
+      if (editingId) {
+        await updateEmployee(editingId, payload);
+      } else {
+        await createEmployee(payload);
+      }
+
+      setShowModal(false);
+      refetch();
+    } catch (error) {
+      console.error("Error saving employee:", error);
+      alert("Error saving employee. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    setLoading(true);
+    try {
+      await deleteEmployee(id);
+      setDeleteConfirm(null);
+      refetch();
+    } catch (error) {
+      console.error("Error deleting employee:", error);
+      alert("Error deleting employee. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div>
       <PageHeader title="Employee Management" subtitle={`${employees.length} team members`}
         action={
-          <button className="flex items-center gap-2 bg-[#D4AF37] hover:bg-[#C49B2A] text-[#0F172A] text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-[0_4px_16px_rgba(212,175,55,0.25)]">
+          <button onClick={handleAddClick} className="flex items-center gap-2 bg-[#D4AF37] hover:bg-[#C49B2A] text-[#0F172A] text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-[0_4px_16px_rgba(212,175,55,0.25)]">
             <Plus className="w-4 h-4" /> Add Employee
           </button>
         }
@@ -825,12 +1030,60 @@ function EmployeesPage() {
               </div>
             </div>
             <div className="flex gap-2 mt-4">
-              <button className="flex-1 text-xs py-2 rounded-xl border border-[rgba(212,175,55,0.2)] text-[#D4AF37] hover:bg-[#D4AF37]/10 transition font-semibold">Profile</button>
-              <button className="flex-1 text-xs py-2 rounded-xl bg-[#0F172A] border border-[rgba(255,255,255,0.05)] text-slate-400 hover:text-white transition">Assign Job</button>
+              <button onClick={() => handleEditClick(emp)} className="flex-1 text-xs py-2 rounded-xl border border-[rgba(212,175,55,0.2)] text-[#D4AF37] hover:bg-[#D4AF37]/10 transition font-semibold">Edit</button>
+              <button onClick={() => setDeleteConfirm(emp.id)} className="flex-1 text-xs py-2 rounded-xl bg-[#0F172A] border border-[rgba(255,255,255,0.05)] text-slate-400 hover:text-red-400 transition">Delete</button>
             </div>
           </Card>
         ))}
       </div>
+
+      {showModal && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md p-6">
+            <h2 className="text-white font-bold text-lg mb-4">{editingId ? "Edit Employee" : "Add New Employee"}</h2>
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Full Name</label>
+                <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="John Doe" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Email</label>
+                <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="john@example.com" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Phone</label>
+                <input type="tel" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="+968 9123 4567" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Role</label>
+                <select value={formData.role} onChange={(e) => setFormData({ ...formData, role: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]">
+                  <option value="">Select role</option>
+                  <option value="Manager">Manager</option>
+                  <option value="Technician">Technician</option>
+                  <option value="Supervisor">Supervisor</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 rounded-lg border border-slate-600 text-slate-300 text-sm font-medium hover:bg-white/5 transition">Cancel</button>
+              <button onClick={handleSave} disabled={loading} className="flex-1 px-4 py-2 rounded-lg bg-[#D4AF37] text-[#0F172A] text-sm font-bold hover:bg-[#C49B2A] transition disabled:opacity-50">{loading ? "Saving..." : "Save"}</button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {deleteConfirm && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-sm p-6">
+            <h2 className="text-white font-bold text-lg mb-2">Delete Employee?</h2>
+            <p className="text-slate-400 text-sm mb-6">This action cannot be undone.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setDeleteConfirm(null)} className="flex-1 px-4 py-2 rounded-lg border border-slate-600 text-slate-300 text-sm font-medium hover:bg-white/5 transition">Cancel</button>
+              <button onClick={() => handleDelete(deleteConfirm)} disabled={loading} className="flex-1 px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition disabled:opacity-50">{loading ? "Deleting..." : "Delete"}</button>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
@@ -838,14 +1091,44 @@ function EmployeesPage() {
 // ─── Payments Page ─────────────────────────────────────────────────────────
 
 function PaymentsPage() {
+  const [loading, setLoading] = useState(false);
+  const { data: paymentResponse, refetch } = useApiCollection("/payments", apiEnabled(), { per_page: 50 });
+  const payments = paymentResponse?.data?.length ? paymentResponse.data : [];
+
+  const handleVerifyPayment = async (paymentId: number) => {
+    setLoading(true);
+    try {
+      await patchItem("/payments", `${paymentId}/verify`, {});
+      refetch();
+    } catch (error) {
+      console.error("Error verifying payment:", error);
+      alert("Error verifying payment. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRejectPayment = async (paymentId: number) => {
+    setLoading(true);
+    try {
+      await patchItem("/payments", `${paymentId}/reject`, {});
+      refetch();
+    } catch (error) {
+      console.error("Error rejecting payment:", error);
+      alert("Error rejecting payment. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div>
       <PageHeader title="Payment Management" subtitle="Verify and manage customer payments" />
       <div className="grid grid-cols-3 gap-4 mb-5">
         {[
-          { label: "Total Revenue", value: "99,500 OMR", cls: "text-[#D4AF37]" },
-          { label: "Pending Verification", value: "15.000 OMR", cls: "text-amber-400" },
-          { label: "Failed Payments", value: "25.000 OMR", cls: "text-red-400" },
+          { label: "Total Revenue", value: "— OMR", cls: "text-[#D4AF37]" },
+          { label: "Pending Verification", value: "— OMR", cls: "text-amber-400" },
+          { label: "Failed Payments", value: "— OMR", cls: "text-red-400" },
         ].map(item => (
           <Card key={item.label} className="p-4">
             <p className="text-slate-500 text-xs mb-1">{item.label}</p>
@@ -864,20 +1147,20 @@ function PaymentsPage() {
               </tr>
             </thead>
             <tbody>
-              {allPayments.map(p => (
+              {payments.map((p: any) => (
                 <tr key={p.id} className="border-b border-[rgba(255,255,255,0.03)] hover:bg-white/[0.02] transition">
                   <td className="px-5 py-3.5 text-[#D4AF37] text-xs font-mono font-semibold">{p.id}</td>
-                  <td className="px-5 py-3.5 text-slate-300 text-xs font-mono">{p.booking}</td>
-                  <td className="px-5 py-3.5 text-white text-xs font-medium">{p.customer}</td>
+                  <td className="px-5 py-3.5 text-slate-300 text-xs font-mono">{p.booking_id}</td>
+                  <td className="px-5 py-3.5 text-white text-xs font-medium">{p.customer_name ?? "—"}</td>
                   <td className="px-5 py-3.5 text-white text-xs font-bold">{p.amount}</td>
-                  <td className="px-5 py-3.5 text-slate-400 text-xs">{p.method}</td>
-                  <td className="px-5 py-3.5 text-slate-400 text-xs">{p.date}</td>
+                  <td className="px-5 py-3.5 text-slate-400 text-xs">{p.method ?? "—"}</td>
+                  <td className="px-5 py-3.5 text-slate-400 text-xs">{p.created_at ?? "—"}</td>
                   <td className="px-5 py-3.5"><Badge status={p.status} /></td>
                   <td className="px-5 py-3.5">
                     {p.status === "Pending Verification" ? (
                       <div className="flex items-center gap-2">
-                        <button className="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 transition font-semibold">Verify</button>
-                        <button className="text-xs px-2.5 py-1 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 transition font-semibold">Reject</button>
+                        <button onClick={() => handleVerifyPayment(p.id)} disabled={loading} className="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 transition font-semibold disabled:opacity-50">Verify</button>
+                        <button onClick={() => handleRejectPayment(p.id)} disabled={loading} className="text-xs px-2.5 py-1 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 transition font-semibold disabled:opacity-50">Reject</button>
                       </div>
                     ) : (
                       <button className="p-1.5 rounded-lg text-slate-500 hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 transition"><Eye className="w-3.5 h-3.5" /></button>
@@ -896,11 +1179,81 @@ function PaymentsPage() {
 // ─── Customers Page ────────────────────────────────────────────────────────
 
 function CustomersPage() {
-  const { data: customerResponse } = useApiCollection("/customers", apiEnabled(), { per_page: 50 });
-  const customers = customerResponse?.data?.length ? apiCustomers(customerResponse.data) : allCustomers;
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [showModal, setShowModal] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({ name: "", email: "", phone: "", city: "" });
+  const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+
+  const { data: customerResponse, refetch } = useApiCollection("/customers", apiEnabled(), { per_page: 50 });
+  const customers = customerResponse?.data?.length ? apiCustomers(customerResponse.data) : [];
+
+  const handleAddClick = () => {
+    setEditingId(null);
+    setFormData({ name: "", email: "", phone: "", city: "" });
+    setShowModal(true);
+  };
+
+  const handleEditClick = (customer: any) => {
+    setEditingId(customer.id);
+    setFormData({
+      name: customer.name,
+      email: customer.email || "",
+      phone: customer.phone || "",
+      city: customer.city || "",
+    });
+    setShowModal(true);
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const payload = {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        city: formData.city,
+      };
+
+      if (editingId) {
+        await updateCustomer(editingId, payload);
+      } else {
+        await createCustomer(payload);
+      }
+
+      setShowModal(false);
+      refetch();
+    } catch (error) {
+      console.error("Error saving customer:", error);
+      alert("Error saving customer. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    setLoading(true);
+    try {
+      await deleteCustomer(id);
+      setDeleteConfirm(null);
+      refetch();
+    } catch (error) {
+      console.error("Error deleting customer:", error);
+      alert("Error deleting customer. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div>
-      <PageHeader title="Customer Management" subtitle={`${customers.length} registered customers`} />
+      <PageHeader title="Customer Management" subtitle={`${customers.length} registered customers`}
+        action={
+          <button onClick={handleAddClick} className="flex items-center gap-2 bg-[#D4AF37] hover:bg-[#C49B2A] text-[#0F172A] text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-[0_4px_16px_rgba(212,175,55,0.25)]">
+            <Plus className="w-4 h-4" /> Add Customer
+          </button>
+        }
+      />
       <div className="flex items-center gap-3 mb-4">
         <div className="flex items-center gap-2 bg-[#1E293B] border border-[rgba(212,175,55,0.1)] rounded-xl px-3 py-2 w-56">
           <Search className="w-3.5 h-3.5 text-slate-600" />
@@ -915,7 +1268,7 @@ function CustomersPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-[rgba(255,255,255,0.04)]">
-                {["Customer", "Phone", "City", "Bookings", "Total Spending", "Favourite Service", "Since", ""].map(h => (
+                {["Customer", "Phone", "City", "Bookings", "Total Spending", "Favourite Service", "Since", "Actions"].map(h => (
                   <th key={h} className="text-left text-[10px] font-semibold text-slate-500 uppercase tracking-wider px-5 py-3.5">{h}</th>
                 ))}
               </tr>
@@ -936,7 +1289,10 @@ function CustomersPage() {
                   <td className="px-5 py-3.5 text-slate-300 text-xs">{c.fav}</td>
                   <td className="px-5 py-3.5 text-slate-600 text-xs">{c.since}</td>
                   <td className="px-5 py-3.5">
-                    <button className="p-1.5 rounded-lg text-slate-500 hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 transition"><Eye className="w-3.5 h-3.5" /></button>
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => handleEditClick(c)} className="p-1.5 rounded-lg text-slate-500 hover:text-[#D4AF37] hover:bg-[#D4AF37]/10 transition"><Edit3 className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => setDeleteConfirm(c.id)} className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition"><MoreHorizontal className="w-3.5 h-3.5" /></button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -944,6 +1300,49 @@ function CustomersPage() {
           </table>
         </div>
       </Card>
+
+      {showModal && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md p-6">
+            <h2 className="text-white font-bold text-lg mb-4">{editingId ? "Edit Customer" : "Add New Customer"}</h2>
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Full Name</label>
+                <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="John Doe" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Email</label>
+                <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="john@example.com" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">Phone</label>
+                <input type="tel" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="+968 9123 4567" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 mb-2">City</label>
+                <input type="text" value={formData.city} onChange={(e) => setFormData({ ...formData, city: e.target.value })} className="w-full bg-[#0F172A] border border-[rgba(212,175,55,0.15)] rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#D4AF37]" placeholder="Muscat" />
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setShowModal(false)} className="flex-1 px-4 py-2 rounded-lg border border-slate-600 text-slate-300 text-sm font-medium hover:bg-white/5 transition">Cancel</button>
+              <button onClick={handleSave} disabled={loading} className="flex-1 px-4 py-2 rounded-lg bg-[#D4AF37] text-[#0F172A] text-sm font-bold hover:bg-[#C49B2A] transition disabled:opacity-50">{loading ? "Saving..." : "Save"}</button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {deleteConfirm && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-sm p-6">
+            <h2 className="text-white font-bold text-lg mb-2">Delete Customer?</h2>
+            <p className="text-slate-400 text-sm mb-6">This action cannot be undone.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setDeleteConfirm(null)} className="flex-1 px-4 py-2 rounded-lg border border-slate-600 text-slate-300 text-sm font-medium hover:bg-white/5 transition">Cancel</button>
+              <button onClick={() => handleDelete(deleteConfirm)} disabled={loading} className="flex-1 px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-bold hover:bg-red-600 transition disabled:opacity-50">{loading ? "Deleting..." : "Delete"}</button>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
@@ -952,6 +1351,8 @@ function CustomersPage() {
 
 function ReportsPage() {
   const [activeTab, setActiveTab] = useState("revenue");
+  const { data: serviceResponse } = useApiCollection("/services", apiEnabled(), { per_page: 50 });
+  const services = serviceResponse?.data?.length ? apiServices(serviceResponse.data) : [];
   const tabs = [
     { id: "revenue", label: "Revenue" }, { id: "bookings", label: "Bookings" },
     { id: "services", label: "Service Performance" }, { id: "employees", label: "Employee Productivity" },
@@ -982,7 +1383,7 @@ function ReportsPage() {
           <h3 className="text-white font-semibold text-sm mb-1">Monthly Revenue</h3>
           <p className="text-slate-500 text-xs mb-4">2026 — Total: 99,500 OMR</p>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={revenueData} barSize={18}>
+            <BarChart data={[]} barSize={18}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
               <XAxis dataKey="month" tick={{ fill: "#475569", fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "#475569", fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => `${(v / 1000).toFixed(0)}k`} />
@@ -995,7 +1396,7 @@ function ReportsPage() {
           <h3 className="text-white font-semibold text-sm mb-1">Booking Trend</h3>
           <p className="text-slate-500 text-xs mb-4">2026 — Total: 488 bookings</p>
           <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={revenueData.map(d => ({ ...d, bookings: Math.round(d.revenue / 22) }))}>
+            <LineChart data={[]}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
               <XAxis dataKey="month" tick={{ fill: "#475569", fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "#475569", fontSize: 10 }} axisLine={false} tickLine={false} />
@@ -1015,7 +1416,7 @@ function ReportsPage() {
               </tr>
             </thead>
             <tbody>
-              {allServices.map((s, i) => (
+              {services.map((s: any, i: number) => (
                 <tr key={s.id} className="border-b border-[rgba(255,255,255,0.03)]">
                   <td className="py-3 text-white text-xs font-medium">{s.name}</td>
                   <td className="py-3 text-slate-300 text-xs">{s.bookings}</td>
@@ -1047,6 +1448,8 @@ function ReportsPage() {
 // ─── Notifications Page ────────────────────────────────────────────────────
 
 function NotificationsPage() {
+  const { data: notificationResponse } = useApiCollection("/notifications", apiEnabled(), { per_page: 50 });
+  const notifications = notificationResponse?.data?.length ? notificationResponse.data : [];
   const typeColors: Record<string, string> = {
     booking: "border-blue-500/20", payment: "border-[#D4AF37]/20",
     whatsapp: "border-[#25D366]/20", alert: "border-amber-500/20", employee: "border-purple-500/20",
@@ -1057,7 +1460,7 @@ function NotificationsPage() {
         action={<button className="text-sm text-[#D4AF37] hover:underline">Mark all read</button>}
       />
       <div className="space-y-3 max-w-2xl">
-        {allNotifications.map(n => (
+        {notifications.map((n: any) => (
           <div key={n.id} className={`flex items-start gap-4 p-4 rounded-2xl border bg-[#1E293B] transition hover:border-[rgba(212,175,55,0.25)] ${typeColors[n.type]} ${n.unread ? "ring-1 ring-[rgba(212,175,55,0.12)]" : ""}`}>
             <span className="text-2xl flex-shrink-0 mt-0.5">{notifIcons[n.type]}</span>
             <div className="flex-1 min-w-0">
@@ -1516,6 +1919,10 @@ export default function App() {
         setCollapsed={setSidebarCollapsed}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
+        onLogout={async () => {
+          await logout();
+          setScreen("login");
+        }}
       />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <TopBar activePage={activePage} onMenuClick={() => setMobileSidebarOpen(true)} />

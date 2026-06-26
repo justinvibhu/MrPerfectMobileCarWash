@@ -8,12 +8,17 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SlotController;
 use App\Http\Controllers\VehicleCategoryController;
+use App\Http\Controllers\WhatsAppController;
+use App\Http\Controllers\WebhookController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [AuthController::class, 'login']);
 Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('auth/reset-password', [AuthController::class, 'resetPassword']);
+
+Route::post('send-whatsapp', [WhatsAppController::class, 'send']);
+Route::match(['get', 'post'], 'webhook', [WebhookController::class, 'handle']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('auth/me', fn (Request $request) => response()->json(['data' => $request->user()]));
